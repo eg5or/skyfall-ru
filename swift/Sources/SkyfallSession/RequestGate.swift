@@ -165,7 +165,7 @@ enum RequestGate {
     /// a yes. Check this before looking for one.
     static func isNegative(_ text: String) -> Bool {
         let toks = tokens(text)
-        return toks.contains(where: negativeWords.contains)
+        return Language.hasRussianNegation(text) || toks.contains(where: negativeWords.contains)
             || zip(toks, toks.dropFirst()).contains { negativePairs.contains([$0, $1]) }
     }
 
@@ -200,7 +200,7 @@ enum RequestGate {
     /// A request phrase: the grammar parses it, or it carries a verb from the
     /// keymap's sets or names an app.
     static func hasPhrase(_ text: String) -> Bool {
-        if SkyfallCore.parseRequest(text) != nil { return true }
+        if Language.isRussianClick(text) || SkyfallCore.parseRequest(text) != nil { return true }
         let toks = tokens(text)
         return toks.contains { phraseWords.contains($0) }
     }

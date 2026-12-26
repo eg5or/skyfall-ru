@@ -1,10 +1,10 @@
-// swift-tools-version: 6.4
+// swift-tools-version: 6.3
 import PackageDescription
 
 let package = Package(
     name: "skyfall",
     defaultLocalization: "en",
-    platforms: [.macOS(.v27)],
+    platforms: [.macOS(.v26)],
     products: [
         .executable(name: "skyfall", targets: ["skyfall"]),
         .library(name: "SkyfallVoice", targets: ["SkyfallVoice"]),

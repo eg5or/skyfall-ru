@@ -26,7 +26,7 @@ public func withoutPoliteOpening(_ text: String) -> String {
     Language.inEnglish(withoutOpening(text))
 }
 
-private func withoutOpening(_ text: String) -> String {
+func withoutOpening(_ text: String) -> String {
     // "¿Puedes abrir Safari?"
     var rest = text.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "¿¡")))
     while true {

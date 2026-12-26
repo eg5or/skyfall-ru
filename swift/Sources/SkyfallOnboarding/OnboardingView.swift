@@ -280,7 +280,9 @@ public struct OnboardingRootView: View {
     /// rasterized from assets/app_icon_mark.svg into the module resources.
     /// Falls back to the sparkles symbol if the resource is missing.
     private var appIconMark: Image {
-        if let url = Bundle.module.url(forResource: "app_icon_mark", withExtension: "png"),
+        let resources = Bundle.main.url(forResource: "skyfall_SkyfallOnboarding", withExtension: "bundle")
+            .flatMap { Bundle(url: $0) } ?? Bundle.module
+        if let url = resources.url(forResource: "app_icon_mark", withExtension: "png"),
            let image = NSImage(contentsOf: url) {
             return Image(nsImage: image)
         }
@@ -381,6 +383,16 @@ public struct OnboardingRootView: View {
                 Text(string("voice.title"))
                     .font(.system(size: 13, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
+                if !controller.lock.gigaAMStack.isEmpty {
+                    voiceChoice(
+                        title: "GigaAM v4 CTC · Русский",
+                        detail: l10n.format("voice.gigaAM.detail", table: .onboarding, gigaAMDownloadSize),
+                        selected: state.includeVoice && state.voiceEngine == .gigaAM
+                    ) {
+                        state.setIncludeVoice(true)
+                        state.setVoiceEngine(.gigaAM)
+                    }
+                }
                 voiceChoice(
                     title: string("voice.parakeet.title"),
                     detail: l10n.format("voice.parakeet.detail", table: .onboarding, voiceDownloadSize),
@@ -414,7 +426,13 @@ public struct OnboardingRootView: View {
                 ) { state.setIncludeVoice(false) }
             }
 
-            if state.includeVoice && state.voiceEngine == .parakeet {
+            if state.includeVoice && state.voiceEngine == .gigaAM {
+                VStack(alignment: .leading, spacing: 7) {
+                    ForEach(controller.lock.gigaAMStack) { artifact in
+                        artifactCard(artifact)
+                    }
+                }
+            } else if state.includeVoice && state.voiceEngine == .parakeet {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(string("voice.included"))
                         .font(.system(size: 12, weight: .medium))
@@ -445,6 +463,10 @@ public struct OnboardingRootView: View {
                 }
             }
         }
+    }
+
+    private var gigaAMDownloadSize: String {
+        DownloadFooter.sizeLabel(controller.lock.gigaAMStack.reduce(Int64(0)) { $0 + $1.bytes }, l10n: l10n)
     }
 
     private var voiceDownloadSize: String {

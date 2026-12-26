@@ -49,12 +49,14 @@ final class VoiceHealth {
         modelsRoot: URL, engine: VoiceEngineKind = .parakeet, l10n: L10n = .english
     ) -> [String] {
         // Apple SpeechAnalyzer ships with the OS; nothing to download.
-        guard engine == .parakeet || engine == .qwen3ASR else { return [] }
+        guard engine != .appleSpeechAnalyzer else { return [] }
         var missing: [String] = []
         if sherpaLibraryPath(modelsRoot: modelsRoot) == nil {
             missing.append(l10n.string("voice.runtime", table: .app))
         }
         switch engine {
+        case .gigaAM:
+            if gigaAMDirectory(modelsRoot: modelsRoot) == nil { missing.append("GigaAM v4 CTC") }
         case .parakeet:
             if parakeetDirectory(modelsRoot: modelsRoot) == nil {
                 missing.append(l10n.string("voice.parakeet", table: .app))

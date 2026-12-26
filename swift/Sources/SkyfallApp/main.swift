@@ -26,6 +26,17 @@ import SkyfallSession
 //                              from a loopback test server)
 // ---------------------------------------------------------------------------
 
+// App-only defaults. CLI/tests keep upstream settings, and explicit choices survive restarts.
+UserDefaults.standard.register(defaults: [
+    VoiceSettings.engineKey: VoiceEngineKind.gigaAM.rawValue,
+    VoiceSettings.activationKey: VoiceActivation.holdToTalk.rawValue,
+    LiveSettings.policyKey: ActingPolicy.showOnly.rawValue,
+    HistorySettings.savesKey: false,
+    UpdateModel.checksKey: false,
+    "skyfall.confirmAppLaunches": true,
+    "skyfall.confirmRoutineActions": true,
+])
+
 let arguments = Array(CommandLine.arguments.dropFirst())
 
 // Started by a coding agent: pass its calls on to the running app. No window,

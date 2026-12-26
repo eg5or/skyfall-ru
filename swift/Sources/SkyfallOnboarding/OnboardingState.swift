@@ -101,11 +101,15 @@ public final class OnboardingState: ObservableObject {
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        if defaults.string(forKey: VoiceSettings.engineKey) == VoiceEngineKind.gigaAM.rawValue {
+            voiceEngine = .gigaAM
+            includeVoice = true
+        }
         if defaults.integer(forKey: Keys.schema) == Self.schemaVersion {
             completed = Set(defaults.array(forKey: Keys.completed)?.compactMap { $0 as? Int } ?? [])
             acceptedTerms = defaults.bool(forKey: Keys.terms)
-            includeVoice = defaults.bool(forKey: Keys.voice)
-            voiceEngine = VoiceEngineKind(rawValue: defaults.string(forKey: Keys.voiceEngine) ?? "") ?? .parakeet
+            includeVoice = defaults.object(forKey: Keys.voice) as? Bool ?? includeVoice
+            voiceEngine = VoiceEngineKind(rawValue: defaults.string(forKey: Keys.voiceEngine) ?? "") ?? voiceEngine
             startAtLogin = defaults.bool(forKey: Keys.startAtLogin)
             tryItCompleted = defaults.bool(forKey: Keys.tryIt)
             prepareDone = defaults.bool(forKey: Keys.prepare)

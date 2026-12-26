@@ -131,6 +131,7 @@ public func sherpaLibraryDirectory(_ libPath: URL) -> URL {
 public enum SherpaModel: String, CaseIterable {
     case moonshine
     case parakeet
+    case gigaAM = "gigaam"
     case qwen3ASR
     case whisper
 }
@@ -142,6 +143,19 @@ public struct SherpaModelPaths {
         self.directory = directory
         self.tokens = tokens
     }
+
+    /// Catch incomplete downloads before passing file paths to the native runtime.
+    func gigaAMFiles() throws -> (model: URL, tokens: URL) {
+        let model = directory.appendingPathComponent("model.int8.onnx")
+        let tokens = tokens ?? directory.appendingPathComponent("tokens.txt")
+        for file in [model, tokens] {
+            guard let info = try? file.resourceValues(forKeys: [.isRegularFileKey, .isReadableKey, .fileSizeKey]),
+                  info.isRegularFile == true, info.isReadable == true, (info.fileSize ?? 0) > 0 else {
+                throw SkyfallVoiceError("GigaAM v4: missing or unreadable \(file.lastPathComponent)")
+            }
+        }
+        return (model, tokens)
+    }
 }
 
 public final class SherpaRecognizer {
@@ -149,13 +163,13 @@ public final class SherpaRecognizer {
     public let model: SherpaModel
     let handle: OpaquePointer
 
-    public init(library: SherpaLibrary, model: SherpaModel, paths: SherpaModelPaths, threads: Int32 = 4) throws {
+    public init(library: SherpaLibrary, model: SherpaModel, paths: SherpaModelPaths, threads: Int32? = nil) throws {
         self.library = library
         self.model = model
         var config = SherpaOnnxOfflineRecognizerConfig()
         config.feat_config.sample_rate = 16000
         config.feat_config.feature_dim = 80
-        config.model_config.num_threads = threads
+        config.model_config.num_threads = threads ?? (model == .gigaAM ? 2 : 4)
         config.model_config.provider = cStr("cpu")
         config.decoding_method = cStr("greedy_search")
 
@@ -197,6 +211,12 @@ public final class SherpaRecognizer {
             config.model_config.tokens = keep(
                 paths.tokens ?? dir.appendingPathComponent("tokens.txt")
             )
+        case .gigaAM:
+            // GigaAM v4 CTC uses 64 mel bands, not the 80 of GigaAM v3.
+            let files = try paths.gigaAMFiles()
+            config.feat_config.feature_dim = 64
+            config.model_config.nemo_ctc.model = keep(files.model)
+            config.model_config.tokens = keep(files.tokens)
         case .qwen3ASR:
             config.feat_config.feature_dim = 128
             config.model_config.qwen3_asr.conv_frontend = keep(
@@ -252,7 +272,9 @@ public final class SherpaRecognizer {
         // now and then writes English in another alphabet: give it silence on
         // both sides (with the longer lead-in, on real commands: 17.8 % ->
         // 12.7 % and 16.9 % -> 14.5 % wrong words).
-        let edge = [Float](repeating: 0, count: model == .parakeet ? Self.edgeSilenceSamples : 0)
+        // Padding also helps short GigaAM commands clipped by VAD.
+        let pad = model == .parakeet || model == .gigaAM
+        let edge = [Float](repeating: 0, count: pad ? Self.edgeSilenceSamples : 0)
         return try (edge + samples + edge).withUnsafeBufferPointer { buffer in
             guard let base = buffer.baseAddress else { return "" }
             var stream: OpaquePointer?

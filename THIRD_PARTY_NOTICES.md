@@ -8,8 +8,8 @@ are not.
 
 | Package | License | Use |
 |---|---|---|
-| [swift-argument-parser](https://github.com/apple/swift-argument-parser) (Apple, 1.5.0) | Apache-2.0 | The `skyfall` CLI and the app's command surface |
-| [AppUpdater](https://github.com/mxcl/AppUpdater) (Max Howell, 4.2.2) | Unlicense | Updates from GitHub releases |
+| [swift-argument-parser](https://github.com/apple/swift-argument-parser) (Apple, 1.8.2) | Apache-2.0 | The `skyfall` CLI and the app's command surface |
+| [AppUpdater](https://github.com/mxcl/AppUpdater) (Max Howell, 4.2.2) | Unlicense | Upstream updater dependency (inactive in Skyfall RU) |
 | [Version](https://github.com/mxcl/Version) (Max Howell, 2.2.4) | Apache-2.0 | Used by AppUpdater |
 
 ## Runtime libraries (bundled, pinned in `config/runtime.lock`)
@@ -40,3 +40,34 @@ and `bench/voice/ASSETS.md`.
 - The `say`(1) system voices (Samantha, Daniel, Sandy) used to synthesize the
   540 voice fixtures in `bench/voice/` — regenerated locally by
   `scripts/make_voice_wavs.sh`, not distributed.
+
+## Skyfall RU
+
+Selected Swift 6.3 and audio compatibility changes from YonghaoZhao722's
+[Skyfall PR 46](https://github.com/PycKamil/skyfall/pull/46) under the project's MIT license.
+
+### GigaAM v4 CTC
+
+[ONNX export by ai-babai](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e)
+
+MIT License
+
+Copyright (c) 2026 Giga
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

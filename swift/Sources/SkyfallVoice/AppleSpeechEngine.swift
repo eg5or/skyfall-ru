@@ -16,7 +16,7 @@ import Speech
 //   into it.
 //
 // Thread-safe via NSLock (not @MainActor) so it can be used from any context.
-// Requires macOS 27.0+.
+// The same input converter works with the macOS 26 and 27 SDKs.
 // ---------------------------------------------------------------------------
 
 /// A speech recognition result from the Apple engine.
@@ -56,7 +56,7 @@ public final class AppleSpeechEngine: @unchecked Sendable {
     /// One analyzer and the phrase it listens for.
     private final class Run: @unchecked Sendable {
         let analyzer: SpeechAnalyzer
-        let converter: AnalyzerInputConverter
+        let converter: SpeechInputConverter
         let input: AsyncStream<AnalyzerInput>.Continuation
         var tasks: [Task<Void, Never>] = []
         /// Everything fed to this analyzer.
@@ -64,7 +64,7 @@ public final class AppleSpeechEngine: @unchecked Sendable {
         var heardWords = false
 
         init(
-            analyzer: SpeechAnalyzer, converter: AnalyzerInputConverter,
+            analyzer: SpeechAnalyzer, converter: SpeechInputConverter,
             input: AsyncStream<AnalyzerInput>.Continuation
         ) {
             self.analyzer = analyzer
@@ -225,7 +225,7 @@ public final class AppleSpeechEngine: @unchecked Sendable {
         let (sequence, input) = AsyncStream<AnalyzerInput>.makeStream()
         let new = Run(
             analyzer: analyzer,
-            converter: try await AnalyzerInputConverter.converter(compatibleWith: modules),
+            converter: try await SpeechInputConverter.converter(compatibleWith: modules),
             input: input
         )
         new.tasks = [

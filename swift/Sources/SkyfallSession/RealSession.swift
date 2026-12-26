@@ -749,6 +749,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     public func cancelCurrentRequest() {
         let running = withLock { () -> ActiveRequest? in
             nextRequest = nil
+            heldFragment = nil
+            clearQuestionLocked()
             return requestStopLocked()
         }
         if let running { stop(running) }
@@ -1098,7 +1100,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// The pending confirmation was accepted. A yes for an app allows its
     /// routine steps; it never stands in for confirming a risky one.
     private func accept(_ active: ActiveRequest, byClick: Bool) -> Bool {
-        active.withLock {
+        let accepted = active.withLock {
+            guard $0.pendingConfirm, byClick || ($0.permissionApp == nil && !$0.confirmationIrreversible) else { return false }
             $0.pendingConfirm = false
             $0.confirmationTask?.cancel()
             $0.confirmationTask = nil
@@ -1116,7 +1119,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 $0.confirmedByClickAtMs = LiveClock.nowMs()
                 $0.confirmClickHeld = true
             }
+            return true
         }
+        guard accepted else { return false }
         send(.confirmResolved)
         return startOrResumeConfirmed(active)
     }
@@ -1131,8 +1136,12 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             send(.statusText("A coding agent asked for this. Click the button to allow it."))
             return false
         }
-        let irreversible = active.withLock { $0.confirmationIrreversible }
-        if irreversible {
+        let confirmation = active.withLock { ($0.permissionApp != nil, $0.confirmationIrreversible) }
+        if confirmation.0 {
+            send(.statusText("Use a physical click to allow this app."))
+            return false
+        }
+        if confirmation.1 {
             send(.statusText("Irreversible actions need a click or key press"))
             return false
         }
@@ -1337,6 +1346,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
 
     private func voiceLoadError(_ error: Error) -> String {
         switch voiceEngineKind {
+        case .gigaAM:
+            return "voice stack unavailable (GigaAM v4, sherpa-onnx or Silero VAD missing)"
         case .parakeet:
             return "voice stack unavailable (sherpa-onnx dylib, Parakeet model or Silero VAD missing)"
         case .qwen3ASR:
@@ -1813,6 +1824,14 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         // not a request (round 10b item 1). Checked before the active-request
         // drop: a pending confirmation keeps its request active.
         if consumeAnswer(trimmed) { return }
+        // A late answer must never be treated as a new request to click a matching label.
+        if RequestGate.isAnswer(trimmed) {
+            withLock {
+                heldFragment = nil
+                sealTimelineLocked(reason: "unprompted-answer")
+            }
+            return
+        }
         if display == SkyfallCore.PASSWORD_REDACTION {
             send(.statusText("Type passwords yourself; voice is not used for password fields."))
             withLock { sealTimelineLocked(reason: "password") }
@@ -2165,6 +2184,11 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         // "Open Notes, actually never mind."
         if trimmed != given, RequestGate.isStop(trimmed) { return false }
         guard !trimmed.isEmpty else { return false }
+        // Reject before the pointer, follow-up and speculative routes can reuse a previous plan.
+        if agent == nil, Language.hasRussianNegation(trimmed) {
+            send(.statusText("Отмена. Действие не выполнено."))
+            return false
+        }
         let pointer = asWritten || pointerRequest(for: trimmed) == nil ? nil : pointerNow()
         guard let (active, speculative) = withLock({ () -> (ActiveRequest, SpeculativeJob?)? in
             if request != nil { return nil }
@@ -3089,12 +3113,12 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// After the step: put the pointer back where the person left it, unless
     /// they moved it meanwhile.
     private func returnMouse(_ active: ActiveRequest) async {
-        let home = active.withLock {
+        let home = active.withLock { state in
             defer {
-                $0.usesMouse = false
-                $0.mouseHome = nil
+                state.usesMouse = false
+                state.mouseHome = nil
             }
-            return $0.usesMouse ? $0.mouseHome : nil
+            return state.usesMouse ? state.mouseHome : nil
         }
         guard let home else { return }
         let input = liveInput()
@@ -3505,8 +3529,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             }
 
             // Every step, not only the first: a task can move to another app.
-            // A step confirmed on its own already has its yes.
-            if !approved,
+            // A click can confirm this step on its own. Voice cannot grant an app access.
+            if !approved || confirmed == .yes,
                 let app = permissionApp(for: action, expectedName: expectedName, expectedPid: expectedPid),
                 !isAllowed(app, active: active) {
                 active.withLock {

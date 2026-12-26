@@ -1,5 +1,5 @@
 "window.title" = "Konfiguracja Skyfall";
-"app.name" = "Skyfall";
+"app.name" = "Skyfall RU";
 "menu.hide" = "Ukryj Skyfall";
 "menu.quit" = "Zakończ Skyfall";
 "menu.edit" = "Edycja";
@@ -150,3 +150,5 @@
 "error.status" = "Serwer zwrócił kod %@.";
 "error.extraction" = "Rozpakowanie archiwum nie powiodło się (kod tar: %@).";
 "error.keychain" = "narzędzie security zakończyło się kodem %@";
+
+"voice.gigaAM.detail" = "Rozpoznawanie języka rosyjskiego na tym Macu · %@";

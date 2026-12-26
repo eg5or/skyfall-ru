@@ -139,6 +139,8 @@ public final class OnboardingController {
         var result = lock.model
         if includeVoice {
             switch engine {
+            case .gigaAM:
+                result += lock.gigaAMStack
             case .parakeet:
                 result += lock.voice
             case .qwen3ASR:

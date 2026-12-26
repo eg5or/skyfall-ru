@@ -109,6 +109,33 @@ final class ModelsLockTests: XCTestCase {
     }
 
     /// The committed manifest parses and carries the real artifacts.
+    @MainActor
+    func testRussianSetupRecognizesStagedAssets() throws {
+        guard let directory = ProcessInfo.processInfo.environment["SKYFALL_RU_MODELS"] else {
+            throw XCTSkip("Set SKYFALL_RU_MODELS to a staged Skyfall RU model directory")
+        }
+        let root = URL(fileURLWithPath: directory, isDirectory: true)
+        let manifest = try ModelsLock.load(url: SkyfallCore.repoRoot().appendingPathComponent("config/models.lock"))
+        let note = try XCTUnwrap(InstalledModel.onDisk(in: root))
+        XCTAssertEqual(note.sha256, manifest.model.first?.sha256)
+        XCTAssertEqual(note.version, manifest.model.first?.version)
+
+        let suite = "skyfall.tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("gigaAM", forKey: "skyfall.voiceEngine")
+        let state = OnboardingState(defaults: defaults)
+        XCTAssertTrue(state.includeVoice)
+        XCTAssertEqual(state.voiceEngine, .gigaAM)
+        XCTAssertFalse(state.acceptedTerms)
+        let controller = try OnboardingController(state: state, lock: manifest)
+        let downloads = controller.artifacts(includeVoice: state.includeVoice, engine: state.voiceEngine)
+        XCTAssertEqual(downloads, manifest.model + manifest.gigaAMStack)
+        for artifact in downloads {
+            XCTAssertTrue(controller.manager.isInstalled(artifact, modelsRoot: root), artifact.id)
+        }
+    }
+
     func testCommittedLockParses() throws {
         let repoRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // SkyfallOnboardingTests
@@ -123,6 +150,10 @@ final class ModelsLockTests: XCTestCase {
         let model = try XCTUnwrap(lock.model.first)
         XCTAssertEqual(model.sha256 == InstalledModel.first.sha256, model.version == InstalledModel.firstVersion)
         XCTAssertEqual(model.sha256 == InstalledModel.first.sha256, model.id == "gemma-4-E2B-skyfall_coreai_4k")
+        XCTAssertEqual(
+            lock.gigaAMStack.map(\.dest),
+            ["voice/silero_vad_v5.onnx", "gigaam/model.int8.onnx", "gigaam/tokens.txt"])
+        XCTAssertTrue(lock.gigaAMStack.allSatisfy { !$0.gated && $0.archive == nil })
         XCTAssertEqual(lock.qwen3ASR.map(\.id), ["qwen3-asr-0.6b-int8"])
         XCTAssertEqual(
             lock.qwen3ASRStack.map(\.id),

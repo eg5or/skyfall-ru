@@ -86,7 +86,7 @@ public enum AgentSocket {
 
     public static func defaultURL() -> URL {
         URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent("Library/Application Support/Skyfall/agents.sock")
+            .appendingPathComponent("Library/Application Support/Skyfall RU/agents.sock")
     }
 
     static func open() -> Int32? {

@@ -24,7 +24,7 @@
 "actions.switch" = "Otwieraniem lub przełączaniem aplikacji";
 "actions.title" = "Gdy Skyfall znajdzie czynność";
 "actions.warning" = "Skyfall wysyła, usuwa i kupuje bez pytania, także gdy źle Cię usłyszy lub wybierze zły przycisk.";
-"app.name" = "Skyfall";
+"app.name" = "Skyfall RU";
 "cancel" = "Anuluj";
 "demo.calendar" = "Kalendarz";
 "demo.detail" = "Przykładowe aplikacje, które Skyfall może otwierać i obsługiwać, gdy go wypróbowujesz.";
@@ -353,7 +353,7 @@
 "history.entry.label" = "%@, %@";
 "history.local" = "Wykonane czynności pozostają na tym Macu.";
 "history.noResults" = "Brak pasujących czynności";
-"history.path" = "Przechowywane lokalnie w ~/Library/Application Support/Skyfall/action-log.jsonl";
+"history.path" = "Przechowywane lokalnie w ~/Library/Application Support/Skyfall RU/action-log.jsonl";
 "history.reload" = "Odśwież";
 "history.result" = "Wynik";
 "history.search" = "Szukaj w historii";
@@ -482,3 +482,9 @@
 "shortcuts.control" = "⌃Spacja";
 "shortcuts.controlShift" = "⌃⇧Spacja";
 "shortcuts.unavailable" = "Skyfall: skrót do wpisywania poleceń jest niedostępny";
+
+"voice.gigaAM" = "GigaAM v4 CTC · Русский";
+"voice.gigaAM.detail" = "Rozpoznawanie języka rosyjskiego na tym Macu";
+"models.gigaAM" = "GigaAM v4";
+"models.gigaAM.detail" = "Rozpoznawanie języka rosyjskiego na tym Macu";
+"models.remove.gigaAM" = "Rozpoznawanie języka rosyjskiego wymaga ponownego pobrania (%@).";

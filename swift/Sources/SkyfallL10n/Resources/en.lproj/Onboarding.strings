@@ -1,5 +1,5 @@
 "window.title" = "Set up Skyfall";
-"app.name" = "Skyfall";
+"app.name" = "Skyfall RU";
 "menu.hide" = "Hide Skyfall";
 "menu.quit" = "Quit Skyfall";
 "menu.edit" = "Edit";
@@ -59,7 +59,7 @@
 "download.detail" = "Models run on this Mac. Each download is verified with SHA-256 before it is used.";
 "voice.title" = "Voice recognition";
 "voice.parakeet.title" = "Parakeet";
-"voice.parakeet.detail" = "Recommended · best result in Skyfall’s voice benchmark · %@";
+"voice.parakeet.detail" = "Multilingual recognition · %@";
 "voice.qwen3ASR.title" = "Qwen3-ASR 0.6B";
 "voice.qwen3ASR.detail" = "Mandarin, English and mixed speech · %@";
 "voice.qwen3ASR.included" = "Included with Qwen3-ASR";
@@ -150,3 +150,5 @@
 "error.status" = "The server responded with status %@.";
 "error.extraction" = "Extracting the archive failed (tar exit %@).";
 "error.keychain" = "security exited %@";
+
+"voice.gigaAM.detail" = "Russian speech processed on this Mac · %@";

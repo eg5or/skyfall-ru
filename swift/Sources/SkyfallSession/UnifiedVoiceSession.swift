@@ -200,11 +200,16 @@ public final class UnifiedVoiceSession {
         self.silenceMs = silenceMs
         self.partialIntervalMs = partialIntervalMs
         switch kind {
-        case .parakeet, .qwen3ASR:
+        case .gigaAM, .parakeet, .qwen3ASR:
             guard let modelsRoot else {
                 throw UnifiedVoiceSessionError.parakeetUnavailable("modelsRoot required for \(kind.displayName)")
             }
-            let sherpaModel: SherpaModel = kind == .qwen3ASR ? .qwen3ASR : .parakeet
+            let sherpaModel: SherpaModel = switch kind {
+            case .gigaAM: .gigaAM
+            case .qwen3ASR: .qwen3ASR
+            case .parakeet: .parakeet
+            case .appleSpeechAnalyzer: preconditionFailure("Not a Sherpa model")
+            }
             let loaded: VoiceEngine
             do {
                 loaded = try await Task.detached(priority: .userInitiated) {
@@ -247,7 +252,7 @@ public final class UnifiedVoiceSession {
     public func flush() async {
         await feeder.drain()
         switch kind {
-        case .parakeet, .qwen3ASR:
+        case .gigaAM, .parakeet, .qwen3ASR:
             flushParakeet()
             await decodeTail?.value
         case .appleSpeechAnalyzer:
@@ -278,7 +283,7 @@ public final class UnifiedVoiceSession {
         decodeTail = nil
 
         switch kind {
-        case .parakeet, .qwen3ASR:
+        case .gigaAM, .parakeet, .qwen3ASR:
             parakeetEngine?.segmenter.reset()
         case .appleSpeechAnalyzer:
             consumersTask?.cancel()
@@ -318,7 +323,7 @@ public final class UnifiedVoiceSession {
         defer { feeder.noteProcessed() }
         guard started, item.generation == feeder.currentGeneration else { return }
         switch kind {
-        case .parakeet, .qwen3ASR:
+        case .gigaAM, .parakeet, .qwen3ASR:
             acceptParakeet(item.samples)
         case .appleSpeechAnalyzer:
             acceptApple(item.samples)
@@ -360,7 +365,8 @@ public final class UnifiedVoiceSession {
             }
             // At a pause the text is most likely complete: decode it now
             // instead of at the next turn of the clock.
-            if inWindow, pauseToDecode || now - lastPartialMs > partialIntervalMs,
+            // Decode Russian only once, after endpointing. A partial can miss a negation.
+            if kind != .gigaAM, inWindow, pauseToDecode || now - lastPartialMs > partialIntervalMs,
                pendingSpeech.count > 8000, !partialDecoding
             {
                 let settled = pauseToDecode
@@ -398,6 +404,7 @@ public final class UnifiedVoiceSession {
     private func enqueueParakeetFinal(_ samples: [Float]) {
         guard !samples.isEmpty, let engine = parakeetEngine else { return }
         let previous = decodeTail
+        let generation = feeder.currentGeneration
         let closed = uptimeMs()
         // The segment starts with audio from before the speech.
         let length = Double(samples.count - SpeechSegmenter.leadInSamples) / 16
@@ -416,6 +423,7 @@ public final class UnifiedVoiceSession {
             }
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return }
+            guard !Task.isCancelled, self.started, self.feeder.currentGeneration == generation else { return }
             self.emit(.final(text: trimmed, decodeMs: uptimeMs() - started, startedAt: started, spoken: spoken))
         }
     }

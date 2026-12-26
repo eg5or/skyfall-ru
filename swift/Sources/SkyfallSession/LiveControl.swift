@@ -14,7 +14,7 @@ import SkyfallCore
 // ---------------------------------------------------------------------------
 
 /// A local action-log row. Never leaves the Mac: written as JSONL under
-/// `~/Library/Application Support/Skyfall/action-log.jsonl`.
+/// `~/Library/Application Support/Skyfall RU/action-log.jsonl`.
 public struct ActionLogEntry: Codable, Sendable, Equatable {
     public var timestamp: Date
     public var request: String
@@ -101,7 +101,7 @@ public final class ActionLog: @unchecked Sendable {
             ).first
                 ?? URL(fileURLWithPath: NSHomeDirectory())
                     .appendingPathComponent("Library/Application Support")
-            self.directory = base.appendingPathComponent("Skyfall")
+            self.directory = base.appendingPathComponent("Skyfall RU")
         }
         self.fileURL = self.directory.appendingPathComponent("action-log.jsonl")
         let encoder = JSONEncoder()

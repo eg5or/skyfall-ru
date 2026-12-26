@@ -65,6 +65,13 @@ public struct ModelsLock: Equatable, Sendable {
     public var model: [ModelArtifact] { artifacts.filter { $0.group == "model" } }
     public var voice: [ModelArtifact] { artifacts.filter { $0.group == "voice" } }
     public var tts: [ModelArtifact] { artifacts.filter { $0.group == "tts" } }
+    /// The app already embeds sherpa-onnx. Only Silero is shared with the other voice packages.
+    public var gigaAMStack: [ModelArtifact] {
+        let russian = artifacts.filter { $0.group == "gigaam" }
+        guard !russian.isEmpty else { return [] }
+        return voice.filter { $0.id == "silero-vad-v5" } + russian
+    }
+
     public var qwen3ASR: [ModelArtifact] { artifacts.filter { $0.group == "qwen3asr" } }
 
     /// Qwen3-ASR plus the shared sherpa-onnx runtime and Silero VAD from `[voice]`.
@@ -165,7 +172,7 @@ public struct ModelsLock: Equatable, Sendable {
 // ---------------------------------------------------------------------------
 
 public enum HFTokenStore {
-    public static let service = "io.github.pyckamil.skyfall.huggingface-token"
+    public static let service = "io.github.skyfall-ru.app.huggingface-token"
     private static let account = "skyfall"
 
     public static func save(_ token: String, l10n: L10n = .english) throws {

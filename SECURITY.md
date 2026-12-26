@@ -1,57 +1,27 @@
-# Security
+# Безопасность Skyfall RU
 
-Skyfall's security story is a boundary, not a service: one Mac, one model,
-and no network use except model downloads and update checks.
+Skyfall RU — экспериментальный форк с доступом к интерфейсу macOS. Исходники открыты. Независимого аудита форка и нотариальной проверки его локальных сборок Apple пока нет.
 
-## The local-only boundary
+## Что видит приложение
 
-- **Inference is local.** The model runs in-process through `liblitert-lm.dylib`
-  (Apple Neural Engine decode, GPU vision encoder). There is no server, no
-  HTTP client and no subprocess on the hot path; the only network use is the
-  onboarding download of the model files and the update check below.
-- **Loopback only.** Anything that could talk to an inference endpoint is
-  pinned to loopback or in-process; a non-loopback endpoint is rejected.
-- **Nothing leaves the machine.** Screen frames, prompts, transcripts and
-  action logs stay on the Mac. The app never appears in its own screen
-  captures (both panels are `.sharingType .none`).
+- **Микрофон** даёт доступ к звуку. В режиме Hold to talk приложение обрабатывает команды при удержании ⌥ Пробел. Удержание клавиш само по себе не отключает устройство и не отзывает системное разрешение.
+- **Универсальный доступ / управление устройством** позволяет читать интерфейс других программ и управлять ими. **Запись экрана** открывает доступ к содержимому окон. Мастер Skyfall запрашивает оба разрешения для работы с рабочим столом.
+- **Only show me** запрещает исполнение предложенных действий внутри Skyfall. Системные разрешения при этом сохраняются. Чтобы отозвать их, откройте «Системные настройки» → «Конфиденциальность и безопасность» и выключите доступ для Skyfall RU.
 
-## Permissions
+Для проверки одного распознавания пройдите [тест на записях](docs/RU-SPEECH.md) без этих разрешений. Если macOS требует расширенного доступа ко всем приложениям, оцените риск до выдачи разрешения. Для первых опытов используйте отдельную учётную запись без почты, платёжных данных и менеджеров паролей. Не отключайте Gatekeeper или SIP.
 
-| Permission | Why | If denied |
-|---|---|---|
-| Accessibility | Walk the frontmost app's AX tree | `--tree-file` fixtures still work; the live tree does not |
-| Screen Recording | Capture frames for vision grounding | Vision grounds nothing; the tree path still works |
-| Microphone | The voice path (optional) | Typed requests still work |
+## Защита от ошибочных действий
 
-## Model integrity
+По умолчанию включены предварительный показ и активация по клавишам. История запросов и автоматическое обновление из оригинального репозитория выключены. Для исполнения действий выбирайте Ask for each app и разовые разрешения. Не включайте Never ask. Голосовое подтверждение допускается для части обратимых действий. Разрешить управление новым приложением голосом нельзя.
 
-- Every downloaded artifact is verified against the SHA-256 pinned in
-  `config/models.lock` (onboarding) or `config/runtime.lock` (release builds);
-  a mismatch deletes the file and reports.
-- The app bundle is Developer ID signed with the hardened runtime and
-  notarized; `spctl --assess` + `stapler validate` on a downloaded DMG prove
-  the bundle and its ticket (docs/RELEASING.md, "Verifying a downloaded
-  build").
+Слова на странице, звуки из динамиков, ошибки модели или потерянное «не» могут изменить смысл команды. Проверяйте окно, кнопку, получателя и текст перед любым подтверждением. При сомнении нажмите ⇧⌘Esc. Не полагайтесь только на голосовую команду «Стоп».
 
-## Updates
+## Данные и сеть
 
-At launch and once a day the app asks the GitHub API for the list of Skyfall
-releases; the request carries nothing about the user, and Settings turns it
-off. A click on "Update and Relaunch" downloads the DMG. It is installed only
-if it is signed with the same Developer ID team and has the same bundle id as
-the running app, and the old version is put back if the new one does not start.
+Распознавание GigaAM и вывод Gemma выполняются локально. Для установки нужны сетевые загрузки. Проверяйте [модели](config/models.lock) и [библиотеки](config/runtime.lock) по SHA-256. Совпадение хеша подтверждает конкретную версию файла. Доверие к источнику и к коду приложения оценивается отдельно.
 
-## Confirmation gate
+Программа не изолирована от сети. Браузер или почтовый клиент могут передавать данные, если вы подтвердите соответствующее действие. Отдельно подключённые агенты могут получать сведения о рабочем столе. Оставьте такие интеграции выключенными. Не публикуйте личные записи, содержимое окон, историю, токены или полные диагностические логи.
 
-Irreversible words in a task or an element label (`delete`, `submit`,
-`empty trash`, …) set `needs_confirmation`; the cascade reports it and never
-auto-acts, whatever the confidence. The app asks for a physical click before
-such an action, unless the user chose "Never ask" in Settings: that turns off
-every confirmation, is off by default and is explained each time it is chosen.
+## Сообщить о проблеме
 
-## Reporting
-
-Open an issue, or email the maintainer for anything you would rather not
-disclose publicly. Reports about the model boundary (an endpoint that leaves
-loopback, a frame that leaves the machine, a download whose checksum is not
-verified) are the most interesting ones.
+В публичном обсуждении используйте вымышленный пример и безопасные данные. Для конфиденциальной информации сначала согласуйте закрытый канал с владельцем форка. Не публикуйте подробности, которые могут подвергнуть риску других пользователей.

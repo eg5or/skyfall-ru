@@ -23,7 +23,7 @@ public enum CustomWords {
     public static func fileURL(directory: URL? = nil) -> URL {
         let base = directory ?? FileManager.default.urls(
             for: .applicationSupportDirectory, in: .userDomainMask
-        ).first!.appendingPathComponent("Skyfall")
+        ).first!.appendingPathComponent("Skyfall RU")
         return base.appendingPathComponent(fileName)
     }
 
@@ -61,7 +61,10 @@ public enum CustomWords {
     /// Apply built-in and user corrections. `type …` payloads keep their words.
     public static func apply(_ text: String, user: [String: String]? = nil) -> String {
         let lowered = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if lowered.hasPrefix("type ") || lowered.hasPrefix("type in ") { return text }
+        if lowered.hasPrefix("type ") || Language.hasRussianNegation(text)
+            || (Language.hasCyrillic(text) && Language.russian.commands.english(for: withoutOpening(text))?.hasPrefix("type ") == true) {
+            return text
+        }
         var result = text
         let internetArchive = lowered.contains("internet archive") || lowered.contains("wayback")
         if !internetArchive {

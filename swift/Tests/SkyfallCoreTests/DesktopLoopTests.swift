@@ -213,7 +213,8 @@ struct SafetyGateTests {
         }
         for action in [PlannedAction.type(text: "ls", into: nil), .press(enter)] {
             #expect(asks(action, bundleId))
-            #expect(!asks(action, "com.apple.Notes"))
+            // The new Russian name is also sufficient evidence without a matching bundle id.
+            #expect(asks(action, "com.apple.Notes") == (name == "Терминал"))
             #expect(agentStepNeedsConfirmation(action, frontAppName: name, bundleId: bundleId, focused: nil))
             let decision = finish(
                 Decision(task: "go on", stage: .rule, actions: [action]), totalStarted: .now(),
@@ -232,7 +233,8 @@ struct SafetyGateTests {
         for keys in ["return", "cmd+return"] {
             let combo = KeyCombo(machine: keys)!
             #expect(needsConfirmationPress(combo: combo, frontAppName: name, bundleId: bundleId, task: "go on"))
-            #expect(!needsConfirmationPress(combo: combo, frontAppName: name, bundleId: "com.apple.Notes", task: "go on"))
+            #expect(needsConfirmationPress(combo: combo, frontAppName: name, bundleId: "com.apple.Notes", task: "go on")
+                == (name == "Почта"))
         }
     }
 

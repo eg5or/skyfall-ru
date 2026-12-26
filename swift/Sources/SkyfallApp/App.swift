@@ -1036,7 +1036,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         field = RequestFieldController(l10n: l10n)
         settings = SettingsController(l10n: l10n)
         history = HistoryController(l10n: l10n)
-        updates = UpdateController(model: .gitHub(), l10n: l10n)
+        // This fork has no public release channel. Never replace it with an upstream binary.
+        updates = UpdateController(model: UpdateModel(find: { nil }), l10n: l10n)
         panels = PanelController(allowCapture: allowCapture, l10n: l10n)
         super.init()
     }
@@ -1158,7 +1159,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         installOnboarding()
         installMenuBar()
         installTypeShortcut()
-        installUpdates()
 
         // --onboarding-autopilot: walk the onboarding steps without a user
         // and exit at the Permissions step.
@@ -1751,7 +1751,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         typeMenuItem = add(l10n.string("typeRequest", table: .common), #selector(openRequestField))
         menu.addItem(.separator())
         add(l10n.string("menu.settings", table: .app), #selector(openSettings), key: ",")
-        updateMenuItem = add(l10n.string("menu.checkUpdates", table: .app), #selector(checkForUpdates))
         newModelMenuItem = add("", #selector(openModelSettings))
         newModelMenuItem?.isHidden = true
         if let button = item.button { Self.pin(newModelDot, to: button) }
@@ -1883,7 +1882,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 item.isHidden = offer == nil
             }
             .store(in: &subscriptions)
-        updater.startAutomaticChecks { UpdateModel.checksAutomatically }
+        // The local build only uses the bundled lockfile.
     }
 
     @objc private func openModelSettings() {

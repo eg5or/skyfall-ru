@@ -11,7 +11,18 @@ public enum VoiceEngineError: Error {
     case sherpaLibraryMissing
     case parakeetDirectoryMissing
     case qwen3ASRDirectoryMissing
+    case gigaAMDirectoryMissing
     case vadModelMissing
+}
+
+public func gigaAMDirectory(modelsRoot: URL) -> URL? {
+    let dir = modelsRoot.appendingPathComponent("gigaam", isDirectory: true)
+    for name in ["model.int8.onnx", "tokens.txt"] {
+        let file = dir.appendingPathComponent(name)
+        guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+              values.isRegularFile == true, (values.fileSize ?? 0) > 0 else { return nil }
+    }
+    return dir
 }
 
 /// The Parakeet TDT v3 (int8) directory under `<models root>/voice/`.
@@ -80,6 +91,11 @@ public final class VoiceEngine: @unchecked Sendable {
 
         let modelDir: URL
         switch model {
+        case .gigaAM:
+            guard let dir = gigaAMDirectory(modelsRoot: modelsRoot) else {
+                throw VoiceEngineError.gigaAMDirectoryMissing
+            }
+            modelDir = dir
         case .qwen3ASR:
             guard let dir = qwen3ASRDirectory(modelsRoot: modelsRoot) else {
                 throw VoiceEngineError.qwen3ASRDirectoryMissing

@@ -791,6 +791,20 @@ final class FakeModel: Model, @unchecked Sendable {
         #expect(model.decideCalls == 0)
     }
 
+    @Test("Russian stop cancels a held fragment, and a late yes cannot click a button")
+    func russianCancellation() async throws {
+        let model = FakeModel()
+        let (session, driver) = makeSession(model: model)
+        let collector = startCollecting(session)
+        driver.routeFinal("Show me")
+        driver.processDecodedFinal("Да, стоп!", decodeMs: 1, started: 0)
+        try await Task.sleep(nanoseconds: 950_000_000)
+        driver.processDecodedFinal("Да.", decodeMs: 1, started: 0)
+        try await Task.sleep(nanoseconds: 950_000_000)
+        #expect(requestTexts(collector.all).isEmpty)
+        #expect(model.decideCalls == 0)
+    }
+
     @Test("A fragment is held for the join window and joined by the next final")
     func fragmentJoin() async throws {
         let model = FakeModel()

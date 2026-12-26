@@ -726,6 +726,7 @@ private struct SettingsPane: View {
 
     private static func voiceEngineKey(_ kind: VoiceEngineKind) -> String {
         switch kind {
+        case .gigaAM: "voice.gigaAM"
         case .parakeet: "voice.parakeet"
         case .qwen3ASR: "voice.qwen3ASR"
         case .appleSpeechAnalyzer: "voice.apple"
@@ -734,6 +735,7 @@ private struct SettingsPane: View {
 
     private static func voiceEngineDetailKey(_ kind: VoiceEngineKind) -> String {
         switch kind {
+        case .gigaAM: "voice.gigaAM.detail"
         case .parakeet: "voice.parakeet.detail"
         case .qwen3ASR: "voice.qwen3ASR.detail"
         case .appleSpeechAnalyzer: "voice.apple.detail"
@@ -791,13 +793,7 @@ private struct SettingsPane: View {
             }
         }
         Section(l10n.string("about.updates", table: .settings)) {
-            Toggle(isOn: $checksForUpdates) {
-                Text(l10n.string("about.auto", table: .settings))
-                Text(l10n.string("about.auto.detail", table: .settings))
-            }
-            LabeledContent(l10n.string("about.check", table: .settings)) {
-                Button(l10n.string("about.checkNow", table: .settings)) { onCheckForUpdates() }
-            }
+            Text("Skyfall RU · Локальная сборка. Обновления из исходного проекта отключены.")
         }
         if let library {
             Section(l10n.string("about.setup", table: .settings)) {
@@ -1091,6 +1087,7 @@ private struct ModelsSections: View {
         }
         let key = switch package.kind {
         case .language: "models.gemma"
+        case .gigaAM: "voice.gigaAM"
         case .voice: "models.parakeet"
         case .qwen3ASR: "models.qwen3"
         case .tts: "models.kokoro"

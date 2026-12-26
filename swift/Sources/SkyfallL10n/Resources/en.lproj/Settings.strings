@@ -24,7 +24,7 @@
 "actions.switch" = "Opening or switching apps";
 "actions.title" = "When Skyfall finds an action";
 "actions.warning" = "Skyfall sends, deletes and buys without asking, also when it misheard you or picked the wrong button.";
-"app.name" = "Skyfall";
+"app.name" = "Skyfall RU";
 "cancel" = "Cancel";
 "demo.calendar" = "Calendar";
 "demo.detail" = "Sample apps Skyfall can open and control while you try it out.";
@@ -151,7 +151,7 @@
 "voice.engine" = "Speech engine";
 "voice.input" = "Voice input";
 "voice.parakeet" = "Parakeet TDT 0.6B int8";
-"voice.parakeet.detail" = "Recommended · best at general commands, needs a download";
+"voice.parakeet.detail" = "Multilingual speech · needs a download";
 "voice.qwen3ASR" = "Qwen3-ASR 0.6B int8";
 "voice.qwen3ASR.detail" = "Mandarin, English and mixed speech · needs a download";
 "voice.replies" = "Replies";
@@ -240,7 +240,7 @@
 "voice.language" = "Language";
 "voice.language.apple" = "Only for Apple SpeechAnalyzer.";
 "voice.language.qwen3ASR" = "Qwen3-ASR detects Mandarin, English and mixed speech automatically.";
-"voice.language.detail" = "macOS downloads a language the first time. Skyfall's check for risky buttons knows English, Korean, Chinese, Spanish, Polish and French; its instant commands know English, Spanish, Polish and a little Korean.";
+"voice.language.detail" = "macOS downloads a language the first time. Skyfall's check for risky buttons includes Russian, English, Korean, Chinese, Spanish, Polish and French.";
 "voice.level" = "Input level";
 "voice.off" = "Not listening";
 "voice.ignoreMac" = "Ignore sound from this Mac";
@@ -353,7 +353,7 @@
 "history.entry.label" = "%@, %@";
 "history.local" = "Live actions stay on this Mac.";
 "history.noResults" = "No matching actions";
-"history.path" = "Stored locally at ~/Library/Application Support/Skyfall/action-log.jsonl";
+"history.path" = "Stored locally at ~/Library/Application Support/Skyfall RU/action-log.jsonl";
 "history.reload" = "Reload";
 "history.result" = "Result";
 "history.search" = "Search history";
@@ -482,3 +482,9 @@
 "shortcuts.control" = "⌃Space";
 "shortcuts.controlShift" = "⌃⇧Space";
 "shortcuts.unavailable" = "Skyfall: the shortcut for typing a request is not available";
+
+"voice.gigaAM" = "GigaAM v4 CTC · Русский";
+"voice.gigaAM.detail" = "Russian speech processed on this Mac";
+"models.gigaAM" = "GigaAM v4";
+"models.gigaAM.detail" = "Russian speech processed on this Mac";
+"models.remove.gigaAM" = "Voice input in Russian will need a new download (%@).";

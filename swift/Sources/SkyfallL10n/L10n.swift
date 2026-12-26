@@ -48,13 +48,17 @@ public struct L10n: Sendable, Equatable {
         return .english
     }
 
-    public static var resourceBundle: Bundle {
-        Bundle.module
-    }
+    // SwiftPM 6.3 looks beside the executable or in its build directory.
+    // Prefer the signed resources inside the app, even after it is moved.
+    public static let resourceBundle: Bundle = {
+        if let url = Bundle.main.url(forResource: "skyfall_SkyfallL10n", withExtension: "bundle"),
+           let bundle = Bundle(url: url) { return bundle }
+        return Bundle.module
+    }()
 
     public func string(_ key: String, table: L10nTable, fallback: String? = nil) -> String {
         let sentinel = "__SKYFALL_MISSING_KEY__"
-        let localized = Bundle.module.localizedString(
+        let localized = Self.resourceBundle.localizedString(
             forKey: key,
             value: sentinel,
             table: table.rawValue,
@@ -64,7 +68,7 @@ public struct L10n: Sendable, Equatable {
             return localized
         }
         if language != .english {
-            let english = Bundle.module.localizedString(
+            let english = Self.resourceBundle.localizedString(
                 forKey: key,
                 value: sentinel,
                 table: table.rawValue,

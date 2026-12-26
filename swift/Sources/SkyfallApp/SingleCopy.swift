@@ -34,7 +34,7 @@ final class SingleCopy {
 
     nonisolated static var defaultURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Skyfall/running.lock")
+            .appendingPathComponent("Library/Application Support/Skyfall RU/running.lock")
     }
 
     /// True when this is the only copy, from now until it quits.

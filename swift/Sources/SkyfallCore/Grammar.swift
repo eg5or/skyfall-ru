@@ -92,6 +92,7 @@ public func keymapCommand(_ command: Command) -> (name: String, verb: String)? {
 
 /// Parse a request into instant commands. `nil` when nothing matches.
 public func parseRequest(_ text: String) -> InstantParse? {
+    guard !Language.hasRussianNegation(text) else { return nil }
     let trimmed = withoutPoliteOpening(text)
     guard !trimmed.isEmpty else { return nil }
     let lowered = normalizeGrammarText(trimmed)

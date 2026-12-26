@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Assemble build/Skyfall.app from the release build.
+# Assemble build/Skyfall RU.app from the release build.
 #
 #   scripts/build_app.sh [--release]
 #
@@ -20,7 +20,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-app="$root/build/Skyfall.app"
+
 bin="$root/swift/.build/release/SkyfallApp"
 
 release=0
@@ -38,6 +38,7 @@ if [[ $release -eq 1 ]]; then build_configuration=release; else build_configurat
 
 # shellcheck source=config/app.env
 source "$root/config/app.env"
+app="$root/build/$APP_NAME.app"
 
 runtime="$root/build/runtime/lib"
 litert_dylib="$runtime/liblitert-lm.dylib"
@@ -98,7 +99,7 @@ verify_lock
 if [[ $release -eq 1 ]]; then
 	echo "==> swift build -c release"
 	cd "$root/swift"
-	swift build -c release
+	swift build --disable-automatic-resolution -c release --product SkyfallApp -j 6
 	cd "$root"
 fi
 [[ -f "$bin" ]] || {
@@ -117,10 +118,12 @@ cp "$onnxruntime_dylib" "$app/Contents/Frameworks/libonnxruntime.dylib"
 cp "$icon" "$app/Contents/Resources/AppIcon.icns"
 cp "$root/config/models.lock" "$app/Contents/Resources/models.lock"
 cp "$root/keymap.json" "$app/Contents/Resources/keymap.json"
+cp "$root/LICENSE" "$app/Contents/Resources/LICENSE"
+cp "$root/THIRD_PARTY_NOTICES.md" "$app/Contents/Resources/THIRD_PARTY_NOTICES.md"
 
 # SwiftPM resource bundles (e.g. skyfall_SkyfallOnboarding.bundle, which
-# holds the onboarding welcome-screen icon mark). Bundle.module resolves
-# them from Contents/Resources in the packaged app.
+# holds the onboarding welcome-screen icon mark). The app looks up the
+# nested bundles in Contents/Resources before falling back to SwiftPM.
 for bundle in "$root/swift/.build/release/"*.bundle; do
 	[[ -e "$bundle" ]] || continue
 	cp -R "$bundle" "$app/Contents/Resources/"
@@ -155,9 +158,9 @@ cat > "$app/Contents/Info.plist" <<PLIST
 $bundle_localizations
 	</array>
 	<key>CFBundleName</key>
-	<string>Skyfall</string>
+	<string>$APP_NAME</string>
 	<key>CFBundleDisplayName</key>
-	<string>Skyfall</string>
+	<string>$APP_NAME</string>
 	<key>CFBundleIdentifier</key>
 	<string>$BUNDLE_ID</string>
 	<key>CFBundleExecutable</key>
@@ -184,9 +187,6 @@ $bundle_localizations
 	     launch flag (SKYFALL_DEBUG=1 re-enables it in release builds). -->
 	<key>SkyfallBuildConfiguration</key>
 	<string>$build_configuration</string>
-	<!-- Newer language models (docs/RELEASING.md). -->
-	<key>SkyfallModelFeed</key>
-	<string>$MODEL_FEED_URL</string>
 	<!-- Microphone: local sherpa-onnx transcription of spoken requests. -->
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Skyfall listens for your spoken requests through the local voice stack. Audio is processed on this Mac and never leaves it.</string>
@@ -216,8 +216,9 @@ echo "==> codesign"
 # pass (scripts/sign_app.sh) re-signs with one.
 sign_identity="${SIGN_IDENTITY:-}"
 local_identity="Skyfall Local Development"
-identities="$(security find-identity -v -p codesigning 2>/dev/null || true)"
+identities=""
 if [[ -z "$sign_identity" ]]; then
+	identities="$(security find-identity -v -p codesigning 2>/dev/null || true)"
 	sign_identity="$(printf '%s\n' "$identities" |
 		sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -1)"
 	[[ -n "$sign_identity" ]] && echo "    using the keychain's Developer ID identity"
@@ -226,10 +227,19 @@ if [[ -z "$sign_identity" ]] && printf '%s\n' "$identities" | grep -Fq "\"$local
 	sign_identity="$local_identity"
 	echo "    using persistent local signing identity"
 fi
-[[ -n "$sign_identity" ]] || echo "    no signing identity found: ad-hoc (privacy grants reset on every rebuild)"
+if [[ -z "$sign_identity" ]]; then
+    echo "    no signing identity found: ad-hoc (privacy grants reset on every rebuild)"
+    sign_identity="-"
+fi
 
 sign_args=(--force --sign "${sign_identity:--}")
-if [[ -n "$sign_identity" ]]; then
+if [[ "$sign_identity" == "-" ]]; then
+	# Local ad-hoc builds do not have a Team ID. Sign each embedded library, too.
+	for dylib in "$app"/Contents/Frameworks/*.dylib; do
+		[[ -f "$dylib" ]] || continue
+		codesign --force --sign - "$dylib"
+	done
+else
 	sign_args+=(--options runtime --timestamp=none)
 	for dylib in "$app"/Contents/Frameworks/*.dylib; do
 		[[ -f "$dylib" ]] || continue

@@ -85,6 +85,9 @@ private func appNamed(_ word: String) -> AppRef? {
     guard let app = AppIndex.shared.resolve(word).singleApp,
         words(app.name).contains(where: { $0 == word || $0 == word + "s" })
     else { return nil }
+    // A Finder helper like "Folder Quick Look" does not make "my documents
+    // folder" an instruction to switch to a different application.
+    if word == "folder", words(app.name).count > 1 { return nil }
     return app
 }
 

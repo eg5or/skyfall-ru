@@ -284,9 +284,12 @@ func instantStep(_ command: Command, elements: [Element], keymap: Keymap?, front
     case .type(let text):
         // A fully quoted payload ("type \"hello world\"") types its inner
         // text; the quotes are delimiters, not content.
-        let trimmedText = text.trimmingCharacters(in: .whitespaces)
+        // GigaAM can add a sentence-ending period *after* the closing
+        // quote. Only strip it for a fully quoted payload, never inside.
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        let trimmedText = trimmed.hasSuffix(".") ? String(trimmed.dropLast()) : trimmed
         var payload = text
-        for (open, close) in [("\"", "\""), ("'", "'"), ("\u{201C}", "\u{201D}")]
+        for (open, close) in [("\"", "\""), ("'", "'"), ("\u{201C}", "\u{201D}"), ("«", "»")]
         where trimmedText.count >= 2 && trimmedText.hasPrefix(open) && trimmedText.hasSuffix(close) {
             payload = String(trimmedText.dropFirst().dropLast())
             break
@@ -1470,14 +1473,24 @@ public func cascadeRules(
 /// The request's match phrase; the request itself when normalizing leaves
 /// nothing.
 private func requestPhrase(_ task: String) -> String {
+    if let target = Language.russianClickTarget(task) { return normalizeLabel(target) }
     let phrase = normalizePhrase(task)
     return phrase.isEmpty ? task.trimmingCharacters(in: .whitespacesAndNewlines) : phrase
+}
+
+/// End this request before an exact match, switch, menu or model can act.
+private func declinedNegation(_ task: String, timings: Timings) -> Decision {
+    Decision(
+        task: task, timings: timings, note: "Russian negation",
+        actions: [.decline(reason: "В команде есть отрицание. Ничего не делаю.")]
+    )
 }
 
 private func ruleStages(
     _ args: ActArgs, phrase: String, elements: [Element], frontApp: FrontAppInfo?,
     keymap: Keymap?, note: inout String?, timings: inout Timings, totalStarted: DispatchTime
 ) -> Decision? {
+    if Language.hasRussianNegation(args.task) { return declinedNegation(args.task, timings: timings) }
     // Stage 0: the instant layer - grammar, keymap and app index, no model.
     let instantStarted = DispatchTime.now()
     if !args.skipInstant, let plan = instantPlan(args, elements: elements, keymap: keymap, frontApp: frontApp) {
@@ -1622,6 +1635,7 @@ public func cascadeDecide(
     _ args: ActArgs, elements: [Element], frontApp: FrontAppInfo?,
     model: inout (any Model)?, timings: inout Timings, totalStarted: DispatchTime
 ) throws -> Decision {
+    if Language.hasRussianNegation(args.task) { return declinedNegation(args.task, timings: timings) }
     if let decision = switchDecision(args, elements: elements + args.overflow, frontApp: frontApp, timings: timings) {
         return finish(decision, totalStarted: totalStarted, frontApp: frontApp)
     }

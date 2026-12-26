@@ -5,7 +5,7 @@
 # keys: id, name, dest, url, sha256, bytes, license, license_url; optional:
 # archive (a tar.bz2 whose single top-level directory is extracted into
 # `dest`), gated (Hugging Face token required). `dest` is relative to the
-# model root (~/Library/Application Support/Skyfall/models).
+# model root (~/Library/Application Support/Skyfall RU/models).
 #
 # The model URL is pinned to one Hugging Face revision, so a later upload cannot
 # break the hash check of a shipped app. To move to a new one, change the
@@ -94,3 +94,26 @@ license: Apache-2.0
 license_url: https://github.com/QwenLM/Qwen3-ASR/blob/main/LICENSE
 gated: false
 archive: sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2
+
+
+# Russian offline speech. The app bundles the same sherpa runtime used for Parakeet.
+[gigaam]
+id: gigaam-v4-ctc-model
+name: GigaAM v4 CTC · model.int8.onnx
+dest: gigaam/model.int8.onnx
+url: https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e/model.int8.onnx
+sha256: 0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462
+bytes: 242080937
+license: MIT
+license_url: https://huggingface.co/ai-babai/gigaam-v4-onnx/blob/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e/LICENSE
+gated: false
+
+id: gigaam-v4-ctc-tokens
+name: GigaAM v4 CTC · tokens.txt
+dest: gigaam/tokens.txt
+url: https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e/tokens.txt
+sha256: c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e
+bytes: 843
+license: MIT
+license_url: https://huggingface.co/ai-babai/gigaam-v4-onnx/blob/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e/LICENSE
+gated: false

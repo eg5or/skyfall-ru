@@ -24,7 +24,7 @@
 "actions.switch" = "打开或切换 App";
 "actions.title" = "Skyfall 找到可执行的操作时";
 "actions.warning" = "Skyfall 会直接发送、删除和购买，即使听错了你的话或选错了按钮，也不会询问。";
-"app.name" = "Skyfall";
+"app.name" = "Skyfall RU";
 "cancel" = "取消";
 "demo.calendar" = "日历";
 "demo.detail" = "试用时，Skyfall 可以打开和操作这些示例 App。";
@@ -353,7 +353,7 @@
 "history.entry.label" = "%@，%@";
 "history.local" = "操作记录只保存在这台 Mac 上。";
 "history.noResults" = "没有匹配的操作";
-"history.path" = "保存在本机的 ~/Library/Application Support/Skyfall/action-log.jsonl";
+"history.path" = "保存在本机的 ~/Library/Application Support/Skyfall RU/action-log.jsonl";
 "history.reload" = "重新载入";
 "history.result" = "结果";
 "history.search" = "搜索历史记录";
@@ -482,3 +482,9 @@
 "shortcuts.control" = "⌃空格键";
 "shortcuts.controlShift" = "⌃⇧空格键";
 "shortcuts.unavailable" = "Skyfall 无法使用输入请求的快捷键";
+
+"voice.gigaAM" = "GigaAM v4 CTC · Русский";
+"voice.gigaAM.detail" = "在这台 Mac 上识别俄语语音";
+"models.gigaAM" = "GigaAM v4";
+"models.gigaAM.detail" = "在这台 Mac 上识别俄语语音";
+"models.remove.gigaAM" = "俄语语音输入需要重新下载（%@）。";

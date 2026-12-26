@@ -153,16 +153,18 @@ import Testing
         #expect(harness.driver.liveSettings.allowedApps.isEmpty)
     }
 
-    @Test("A spoken yes allows once, a spoken no only shows")
+    @Test("A voice answer cannot grant app access. A refusal only shows.")
     func voice() async throws {
-        for (answer, acts) in [("Yeah.", true), ("No", false)] {
+        for (affirmative, negative) in [("Yeah.", "No"), ("Да.", "Нет.")] {
             let harness = try makeHarness()
             try await ask(harness, "Search")
-            #expect(harness.driver.consumeAnswer(answer))
+            #expect(harness.driver.consumeAnswer(affirmative))
+            #expect(!harness.postedAnything())
+            #expect(harness.driver.consumeAnswer(negative))
             try await harness.collector.waitUntil { $0.lastResponse() != nil }
             #expect(harness.collector.all.lastResponse() == .completed)
-            #expect(harness.postedAnything() == acts)
-            #expect(harness.session.snapshot.shownOnly == !acts)
+            #expect(!harness.postedAnything())
+            #expect(harness.session.snapshot.shownOnly)
             #expect(harness.driver.liveSettings.allowedApps.isEmpty)
         }
     }

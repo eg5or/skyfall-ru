@@ -1,5 +1,5 @@
 "window.title" = "设置 Skyfall";
-"app.name" = "Skyfall";
+"app.name" = "Skyfall RU";
 "menu.hide" = "隐藏 Skyfall";
 "menu.quit" = "退出 Skyfall";
 "menu.edit" = "编辑";
@@ -150,3 +150,5 @@
 "error.status" = "服务器返回了状态码 %@。";
 "error.extraction" = "解压失败，tar 退出码为 %@。";
 "error.keychain" = "security 命令已退出，退出码为 %@";
+
+"voice.gigaAM.detail" = "在这台 Mac 上识别俄语语音 · %@";

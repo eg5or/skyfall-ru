@@ -12,7 +12,7 @@ import SkyfallSession
 
 /// Files that are downloaded and removed together.
 public struct ModelPackage: Identifiable, Equatable, Sendable {
-    public enum Kind: String, Sendable { case language, voice, qwen3ASR, tts }
+    public enum Kind: String, Sendable { case language, voice, gigaAM, qwen3ASR, tts }
 
     public var kind: Kind
     public var artifacts: [ModelArtifact]
@@ -38,6 +38,7 @@ extension OnboardingController {
     public var packages: [ModelPackage] {
         [
             ModelPackage(kind: .language, artifacts: lock.model),
+            ModelPackage(kind: .gigaAM, artifacts: lock.gigaAMStack),
             ModelPackage(kind: .voice, artifacts: lock.voice),
             ModelPackage(kind: .qwen3ASR, artifacts: lock.qwen3ASRStack),
             ModelPackage(kind: .tts, artifacts: lock.tts),
@@ -107,12 +108,15 @@ extension OnboardingController {
     public func usableSpeechEngine(insteadOf chosen: VoiceEngineKind) -> VoiceEngineKind {
         func package(_ engine: VoiceEngineKind) -> ModelPackage? {
             let kind: ModelPackage.Kind? = switch engine {
+            case .gigaAM: .gigaAM
             case .parakeet: .voice
             case .qwen3ASR: .qwen3ASR
             case .appleSpeechAnalyzer: nil
             }
             return packages.first { $0.kind == kind }
         }
+        // An unavailable Russian recognizer should be visible, never silently replaced.
+        if chosen == .gigaAM { return chosen }
         guard let own = package(chosen), status(of: own) == .notInstalled else { return chosen }
         return VoiceEngineKind.allCases.first { engine in
             package(engine)?.artifacts.allSatisfy { manager.isPresent($0, modelsRoot: modelsRoot) } == true

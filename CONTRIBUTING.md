@@ -1,21 +1,29 @@
-# Contributing
+# Как помочь Skyfall RU
 
-## Requirements
+Нужны проверки на Mac с разными микрофонами и примеры естественных русских команд. Проект развивается в ветке `ru`. При создании pull request выберите целевой репозиторий `eg5or/skyfall-ru` и ветку `ru`. GitHub может предложить исходный проект по умолчанию.
 
-- macOS 27 or later, Xcode 27+ command line tools (Swift 6.4+).
-- For the real-model tests and the benches: the fine-tuned Gemma 4 E2B Core AI model at
-  `models/gemma-4-E2B-skyfall_coreai_4k.litertlm` and the runtime dylibs from
-  `scripts/fetch_runtime.sh` (both gitignored).
-- Accessibility permission for your terminal, for live tree walks.
+## Если команда распознана неверно
 
-## Build and test
+Укажите чип, версию macOS, движок, режим активации и приложение. Приведите короткий вымышленный пример в трёх строках.
+
+- Сказал «Прокрути вверх».
+- Skyfall услышал «Прокрутим вверх».
+- Ожидал прокрутку вверх. Уточните, что Skyfall предложил на самом деле.
+
+По этим трём строкам можно понять, где возникла ошибка — при распознавании звука или при выборе действия. Не прикладывайте исходные записи с чужими голосами, личные данные, токены и полные журналы. См. [безопасность](SECURITY.md).
+
+## Как проверить изменение
+
+Соберите приложение по [README](README.md) или выполните [воспроизводимый тест речи](docs/RU-SPEECH.md). Для нового оборота речи добавьте фразы в `swift/Tests/SkyfallCoreTests/RussianCommandTests.swift`. Проверьте и отрицание команды, если она может изменить данные.
 
 ```sh
-cd swift
-swift build -c release     # warning-free is the bar
-swift test                 # core, session, voice, onboarding suites
-SKYFALL_REAL_MODEL=1 swift test   # + the three real-model tests
+swift test --package-path swift --filter RussianCommandTests
+CI=1 SKYFALL_LIVE_TESTS=0 SKYFALL_REAL_MODEL=0 swift test --package-path swift --no-parallel
 ```
+
+Во второй команде отключены проверки, требующие установленной системной модели распознавания Apple, живого рабочего стола и запущенной Gemma. Тесты с отдельными весами по умолчанию пропускаются. Не добавляйте в Git локальные модели, программы, файлы WAV и логи.
+
+## Соглашения оригинального Skyfall
 
 ## Conventions
 
@@ -78,9 +86,3 @@ No Swift code or build-script changes are required to add another UI language:
    `scripts/build_app.sh` automatically populates `CFBundleLocalizations` from
    the shipped `.lproj` folders, and Settings › General picks up the new
    language automatically.
-
-## Releasing
-
-docs/RELEASING.md, step by step. The first commit and the tags live on
-GitHub; CI (`.github/workflows/`) builds, tests and lints every push and
-runs the release chain on `v*` tags when the signing secrets exist.
