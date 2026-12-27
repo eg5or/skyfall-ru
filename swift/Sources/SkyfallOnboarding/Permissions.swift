@@ -10,8 +10,8 @@ import SkyfallL10n
 // Permissions — the three grants Skyfall needs, checked live so the step's
 // checkmarks update as the user flips them in System Settings.
 //
-//   Accessibility    required (control the machine)
-//   Screen Recording required (see the screen)
+//   Accessibility    at least one selected app in scoped mode
+//   Screen Recording only in the original full-access mode
 //   Microphone       optional (voice requests)
 //
 // Screen Recording needs a relaunch to take effect; the step offers one.
@@ -22,10 +22,14 @@ public struct PermissionSnapshot: Sendable {
     public var screenRecording: Bool
     public var microphone: Bool
 
-    /// The grants that block finishing: accessibility and screen recording.
-    public var isSatisfied: Bool { accessibility && screenRecording }
+    public let scoped: Bool
+    public var missingRequired: Int {
+        (accessibility ? 0 : 1) + (scoped || screenRecording ? 0 : 1)
+    }
+    public var isSatisfied: Bool { missingRequired == 0 }
 
-    public init(accessibility: Bool, screenRecording: Bool, microphone: Bool) {
+    public init(accessibility: Bool, screenRecording: Bool, microphone: Bool, scoped: Bool = false) {
+        self.scoped = scoped
         self.accessibility = accessibility
         self.screenRecording = screenRecording
         self.microphone = microphone
@@ -35,11 +39,23 @@ public struct PermissionSnapshot: Sendable {
 public final class Permissions: @unchecked Sendable {
     // MARK: Checks
 
+    var scoped = ScopedAccess.enabled
+    var isSelectedAppTrusted: () -> Bool = { ScopedAccess.ready }
+    var permitsCalculator: () -> Bool = { ScopedAccess.permits("com.apple.calculator") }
+    var promptForSelectedApps: () -> Void = { ScopedAccess.requestSelected() }
+    var hasScreenRecording: () -> Bool = { CGPreflightScreenCaptureAccess() }
+    var hasMicrophone: () -> Bool = { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
+
+    private var accessibilityGranted: Bool {
+        scoped ? isSelectedAppTrusted() : isAccessibilityTrusted()
+    }
+
     public func snapshot() -> PermissionSnapshot {
         PermissionSnapshot(
-            accessibility: AccessibilityAccess.isGrantedForAllApps(),
-            screenRecording: CGPreflightScreenCaptureAccess(),
-            microphone: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+            accessibility: accessibilityGranted,
+            screenRecording: !scoped && hasScreenRecording(),
+            microphone: hasMicrophone(),
+            scoped: scoped
         )
     }
 
@@ -54,10 +70,10 @@ public final class Permissions: @unchecked Sendable {
     public func requestAccessibility() async {
         if !accessibilityRequested {
             accessibilityRequested = true
-            promptForAccessibility()
+            if scoped { promptForSelectedApps() } else { promptForAccessibility() }
             for _ in 0..<dialogPolls {
                 try? await Task.sleep(for: dialogPollInterval)
-                if isAccessibilityDialogVisible() || isAccessibilityTrusted() { return }
+                if accessibilityGranted || (!scoped && isAccessibilityDialogVisible()) { return }
             }
         }
         openAccessibilitySettings()
@@ -91,6 +107,7 @@ public final class Permissions: @unchecked Sendable {
     /// The grant only applies after a relaunch (`CGPreflightScreenCaptureAccess`
     /// is cached per process).
     public func requestScreenRecording() {
+        guard !scoped else { return }
         _ = CGRequestScreenCaptureAccess()
         Task.detached(priority: .userInitiated) {
             _ = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
@@ -120,6 +137,7 @@ public final class Permissions: @unchecked Sendable {
     }
 
     public func openScreenRecordingSettings() {
+        guard !scoped else { return }
         openPane("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
     }
 

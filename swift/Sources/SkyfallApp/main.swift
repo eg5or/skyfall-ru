@@ -4,6 +4,7 @@ import SkyfallCore
 import SkyfallL10n
 import SkyfallOnboarding
 import SkyfallSession
+import SkyfallVoice
 
 // ---------------------------------------------------------------------------
 // SkyfallApp — the agent app (mock: GUI.png)
@@ -38,6 +39,25 @@ UserDefaults.standard.register(defaults: [
 ])
 
 let arguments = Array(CommandLine.arguments.dropFirst())
+
+// Keep this before the legacy application, AX dump, debug and agent entry points.
+// An isolated audio replay never creates a live desktop session.
+if ScopedAccess.enabled {
+    if let index = arguments.firstIndex(of: "--real-check") {
+        guard index + 1 < arguments.count else { exit(2) }
+        do {
+            let engine = try VoiceEngine(modelsRoot: SkyfallCore.modelRoot(), model: .gigaAM)
+            let wave = try WavFile.readMono16k(URL(fileURLWithPath: arguments[index + 1]))
+            print(try engine.recognizer.transcribe(wave.samples))
+            exit(0)
+        } catch {
+            FileHandle.standardError.write(Data(String(describing: error).utf8))
+            exit(1)
+        }
+    }
+    guard !arguments.contains(where: { $0.hasPrefix("--") }) else { exit(2) }
+    ScopedApp.run()
+}
 
 // Started by a coding agent: pass its calls on to the running app. No window,
 // no Dock icon, and nothing but the protocol on stdout.

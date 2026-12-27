@@ -9,6 +9,7 @@ These are synthetic ASR inputs, never commands for a live machine.
 
 from array import array
 import math
+import sys
 from pathlib import Path
 import random
 import subprocess
@@ -65,6 +66,18 @@ def render(path, samples, seed):
 
 
 def main():
+    if sys.argv[1:] == ["--calculator"]:
+        out = OUT.parent / "calculator-wavs"
+        out.mkdir(parents=True, exist_ok=True)
+        commands = ("Открой калькулятор", "Нажми пять", "Нажми плюс", "Нажми два",
+                    "Нажми равно", "Не открывай калькулятор", "Открой сафари", "Стоп")
+        for i, command in enumerate(commands, 1):
+            with TemporaryDirectory(dir=out) as work:
+                render(out / f"{i:02d}.wav", synthesize(command, Path(work)), None)
+        print(f"{len(commands)} calculator test clips in {out}")
+        return
+    if sys.argv[1:]:
+        raise SystemExit("usage: make_wavs.py [--calculator]")
     OUT.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=OUT) as work:
         temp = Path(work)

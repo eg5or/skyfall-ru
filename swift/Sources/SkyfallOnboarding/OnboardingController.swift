@@ -95,6 +95,10 @@ public final class OnboardingController {
         bundledLock = try lock ?? ModelsLock.bundledOrRepo()
         self.lock = bundledLock
         self.manager = manager ?? DownloadManager()
+        if permissions.scoped {
+            if !state.includeVoice { state.setIncludeVoice(true) }
+            if state.voiceEngine != .gigaAM { state.setVoiceEngine(.gigaAM) }
+        }
         let (onProgress, onPhase) = (self.manager.onProgress, self.manager.onPhase)
         self.manager.onProgress = { [weak self] value in
             onProgress?(value)
@@ -156,6 +160,11 @@ public final class OnboardingController {
     /// setup reopens at the download when the model the app loads is not
     /// there: an update can move to a new model file.
     public func launchStep() -> OnboardingStep? {
+        // A previous build may have recorded broader or now revoked permissions.
+        if permissions.scoped, state.completed.contains(OnboardingStep.permissions.rawValue),
+           !permissions.snapshot().isSatisfied {
+            return .permissions
+        }
         guard state.isComplete else {
             return OnboardingStep.allCases.first { !state.completed.contains($0.rawValue) }
         }
@@ -214,9 +223,18 @@ public final class OnboardingController {
 
     // MARK: Try it
 
+    var practiceText: String {
+        permissions.scoped ? "Открой калькулятор" : "show me the Apple menu"
+    }
+
+    var canPractice: Bool { !permissions.scoped || permissions.permitsCalculator() }
+    private(set) var calculatorPreviewShown = false
+
     public func beginPractice() {
+        guard canPractice else { return }
         practiceInFlight = true
-        practiceSubmit?("show me the Apple menu")
+        // The app wires this callback to submitRequest(..., previewOnly: true).
+        practiceSubmit?(practiceText)
     }
 
     /// Called by the app's event loop on every responseDone: only the
@@ -224,6 +242,7 @@ public final class OnboardingController {
     public func noteResponseDone() {
         guard practiceInFlight else { return }
         practiceInFlight = false
+        calculatorPreviewShown = permissions.scoped && canPractice
         state.markTryItDone()
     }
 

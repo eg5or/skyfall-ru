@@ -21,7 +21,10 @@ public enum AccessibilityAccess {
 
     /// Ask for access to every app. Up to 27.2 macOS shows its dialog; from
     /// 27.3 it shows none to an app without Apple's assistive entitlement.
-    public static func requestForAllApps() { _ = check(prompt: true) }
+    public static func requestForAllApps() {
+        guard !ScopedAccess.enabled else { return }
+        _ = check(prompt: true)
+    }
 
     private static func check(prompt: Bool) -> Bool {
         // The literal is the C constant kAXTrustedCheckOptionPrompt; importing

@@ -56,18 +56,28 @@ final class GlobalHotKey {
 
     let id: EventHotKeyID
     private let pressed: () -> Void
+    private let released: (() -> Void)?
+    private var held = false
     // Written once in init and read in deinit.
     nonisolated(unsafe) private var hotKey: EventHotKeyRef?
     nonisolated(unsafe) private var handler: EventHandlerRef?
 
-    /// nil when the system refuses the shortcut.
-    init?(keyCode: UInt32, modifiers: UInt32, l10n: L10n = .english, pressed: @escaping () -> Void) {
+    /// Returns nil when the system refuses the shortcut. Supplying a release
+    /// handler delivers one press/release pair per hold, ignoring key repeats.
+    init?(
+        keyCode: UInt32, modifiers: UInt32, l10n: L10n = .english,
+        pressed: @escaping () -> Void, released: (() -> Void)? = nil
+    ) {
         Self.lastId += 1
         id = EventHotKeyID(signature: Self.signature, id: Self.lastId)
         self.pressed = pressed
-        var type = EventTypeSpec(
-            eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)
-        )
+        self.released = released
+        var types = [
+            EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        ]
+        if released != nil {
+            types.append(EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased)))
+        }
         let installed = InstallEventHandler(GetApplicationEventTarget(), { _, event, context in
             guard let event, let context else { return OSStatus(eventNotHandledErr) }
             var id = EventHotKeyID()
@@ -77,16 +87,25 @@ final class GlobalHotKey {
             )
             guard status == noErr else { return status }
             let (signature, number) = (id.signature, id.id)
+            let kind = GetEventKind(event)
             let owner = Unmanaged<GlobalHotKey>.fromOpaque(context).takeUnretainedValue()
             // The application's events arrive on the main thread.
             return MainActor.assumeIsolated {
                 guard signature == owner.id.signature, number == owner.id.id else {
                     return OSStatus(eventNotHandledErr)
                 }
-                owner.pressed()
+                if kind == UInt32(kEventHotKeyReleased) {
+                    guard owner.held else { return noErr }
+                    owner.held = false
+                    owner.released?()
+                } else {
+                    guard !owner.held else { return noErr }
+                    owner.held = owner.released != nil
+                    owner.pressed()
+                }
                 return noErr
             }
-        }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &handler)
+        }, numericCast(types.count), types, Unmanaged.passUnretained(self).toOpaque(), &handler)
         guard installed == noErr,
             RegisterEventHotKey(keyCode, modifiers, id, GetApplicationEventTarget(), 0, &hotKey) == noErr
         else {

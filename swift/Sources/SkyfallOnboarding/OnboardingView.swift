@@ -53,8 +53,47 @@ public struct OnboardingRootView: View {
         _permissions = State(initialValue: initialPermissions ?? controller.permissions.snapshot())
     }
 
-    private func string(_ key: String) -> String {
-        l10n.string(key, table: .onboarding)
+    private var scoped: Bool { controller.permissions.scoped }
+
+    func string(_ key: String) -> String {
+        if scoped {
+            switch key {
+            case "welcome.title": return "Skyfall RU"
+            case "welcome.subtitle": return "Голосовые команды для выбранных приложений"
+            case "welcome.detail": return "Начнём с Калькулятора. Сначала Skyfall RU покажет, какое действие он предлагает."
+            case "welcome.privacy.title": return "Речь распознаётся на Mac"
+            case "welcome.privacy.detail": return "Русские команды обрабатывает локальная модель GigaAM."
+            case "welcome.control.title": return "Выбор приложений"
+            case "welcome.control.detail": return "Кнопка «Приложения» в окне Skyfall RU открывает список программ. Разрешите в macOS только выбранные."
+            case "welcome.input.title": return "Голос или текст"
+            case "welcome.input.detail", "done.input.detail":
+                return "В окне Skyfall RU используйте кнопку микрофона или удерживайте ⌥ Пробел. Команду можно ввести текстом."
+            case "permissions.title": return "Выбор приложений"
+            case "permissions.detail":
+                let apps = ScopedAccess.selectedNames
+                if apps.isEmpty { return "Сначала выберите Калькулятор в окне Skyfall RU." }
+                return "В macOS выберите «Выбор приложений». Разрешите доступ только к выбранным программам (\(apps.joined(separator: ", ")))."
+            case "permissions.accessibility": return "Управление выбранными приложениями"
+            case "permissions.microphone": return "Микрофон для голосовых команд"
+            case "permissions.grant": return "Разрешить…"
+            case "permissions.settings": return "Настройки…"
+            case "tryIt.title": return "Проверка команды"
+            case "tryIt.detail":
+                return controller.canPractice
+                    ? "Посмотрите, какое действие предложит Skyfall RU, без запуска приложения."
+                    : "Проверка пропущена. Нет доступа к Калькулятору. Нажмите «Далее», чтобы продолжить с выбранными программами."
+            case "tryIt.request": return "Пробная команда"
+            case "tryIt.example": return "«\(controller.practiceText)»"
+            case "tryIt.success": return "Предложено открыть Калькулятор. Ничего не запущено."
+            case "action.practice": return "Показать действие"
+            case "action.continue": return "Далее"
+            case "action.repeat": return "Повторить"
+            case "done.detail": return "Откройте окно Skyfall RU через значок в строке меню."
+            case "done.control.detail": return "Управление ограничено приложениями, выбранными в Skyfall RU и разрешёнными в macOS."
+            default: break
+            }
+        }
+        return l10n.string(key, table: .onboarding)
     }
 
     /// Seeded progress is the snapshots' mid-download state.
@@ -128,7 +167,9 @@ public struct OnboardingRootView: View {
 
     private var permissionsReady: Bool { permissions.isSatisfied }
 
-    private var tryItReady: Bool { state.tryItCompleted }
+    private var tryItReady: Bool {
+        scoped ? !controller.canPractice || controller.calculatorPreviewShown : state.tryItCompleted
+    }
 
     private func stepReady(_ step: OnboardingStep) -> Bool {
         switch step {
@@ -140,8 +181,8 @@ public struct OnboardingRootView: View {
         // Optional: the model also prepares on first use.
         case .prepare: return !preparing
         case .permissions: return permissionsReady
-        case .tryIt: return tryItReady
-        case .done: return true
+        case .tryIt: return tryItReady && (!scoped || permissionsReady)
+        case .done: return !scoped || permissionsReady
         }
     }
 
@@ -250,6 +291,7 @@ public struct OnboardingRootView: View {
             )
         }
         .buttonStyle(.plain)
+        .disabled(scoped && !permissionsReady && (step == .tryIt || step == .done))
         .accessibilityLabel(l10n.format(labelKey, table: .onboarding, title, caption))
     }
 
@@ -393,37 +435,39 @@ public struct OnboardingRootView: View {
                         state.setVoiceEngine(.gigaAM)
                     }
                 }
-                voiceChoice(
-                    title: string("voice.parakeet.title"),
-                    detail: l10n.format("voice.parakeet.detail", table: .onboarding, voiceDownloadSize),
-                    selected: state.includeVoice && state.voiceEngine == .parakeet
-                ) {
-                    state.setIncludeVoice(true)
-                    state.setVoiceEngine(.parakeet)
-                }
-                if !controller.lock.qwen3ASRStack.isEmpty {
+                if !scoped {
                     voiceChoice(
-                        title: string("voice.qwen3ASR.title"),
-                        detail: l10n.format("voice.qwen3ASR.detail", table: .onboarding, qwen3ASRDownloadSize),
-                        selected: state.includeVoice && state.voiceEngine == .qwen3ASR
+                        title: string("voice.parakeet.title"),
+                        detail: l10n.format("voice.parakeet.detail", table: .onboarding, voiceDownloadSize),
+                        selected: state.includeVoice && state.voiceEngine == .parakeet
                     ) {
                         state.setIncludeVoice(true)
-                        state.setVoiceEngine(.qwen3ASR)
+                        state.setVoiceEngine(.parakeet)
                     }
+                    if !controller.lock.qwen3ASRStack.isEmpty {
+                        voiceChoice(
+                            title: string("voice.qwen3ASR.title"),
+                            detail: l10n.format("voice.qwen3ASR.detail", table: .onboarding, qwen3ASRDownloadSize),
+                            selected: state.includeVoice && state.voiceEngine == .qwen3ASR
+                        ) {
+                            state.setIncludeVoice(true)
+                            state.setVoiceEngine(.qwen3ASR)
+                        }
+                    }
+                    voiceChoice(
+                        title: string("voice.apple.title"),
+                        detail: string("voice.apple.detail"),
+                        selected: state.includeVoice && state.voiceEngine == .appleSpeechAnalyzer
+                    ) {
+                        state.setIncludeVoice(true)
+                        state.setVoiceEngine(.appleSpeechAnalyzer)
+                    }
+                    voiceChoice(
+                        title: string("voice.skip.title"),
+                        detail: string("voice.skip.detail"),
+                        selected: !state.includeVoice
+                    ) { state.setIncludeVoice(false) }
                 }
-                voiceChoice(
-                    title: string("voice.apple.title"),
-                    detail: string("voice.apple.detail"),
-                    selected: state.includeVoice && state.voiceEngine == .appleSpeechAnalyzer
-                ) {
-                    state.setIncludeVoice(true)
-                    state.setVoiceEngine(.appleSpeechAnalyzer)
-                }
-                voiceChoice(
-                    title: string("voice.skip.title"),
-                    detail: string("voice.skip.detail"),
-                    selected: !state.includeVoice
-                ) { state.setIncludeVoice(false) }
             }
 
             if state.includeVoice && state.voiceEngine == .gigaAM {
@@ -656,19 +700,23 @@ public struct OnboardingRootView: View {
                 required: true,
                 open: { controller.permissions.openAccessibilitySettings() },
                 request: { Task { await controller.permissions.requestAccessibility() } },
-                footnote: Permissions.accessibilitySteps(l10n: l10n)
+                footnote: scoped
+                    ? "Если Skyfall RU отсутствует в списке, нажмите «+», добавьте Skyfall RU и выберите «Выбор приложений». Для начала отметьте только Калькулятор."
+                    : Permissions.accessibilitySteps(l10n: l10n)
             )
-            permissionRow(
-                title: string("permissions.screen"),
-                granted: permissions.screenRecording,
-                required: true,
-                open: { controller.permissions.openScreenRecordingSettings() },
-                request: {
-                    screenRecordingRequested = true
-                    controller.permissions.requestScreenRecording()
-                },
-                footnote: string("permissions.screen.steps")
-            )
+            if !scoped {
+                permissionRow(
+                    title: string("permissions.screen"),
+                    granted: permissions.screenRecording,
+                    required: true,
+                    open: { controller.permissions.openScreenRecordingSettings() },
+                    request: {
+                        screenRecordingRequested = true
+                        controller.permissions.requestScreenRecording()
+                    },
+                    footnote: string("permissions.screen.steps")
+                )
+            }
             permissionRow(
                 title: string("permissions.microphone"),
                 granted: permissions.microphone,
@@ -683,7 +731,7 @@ public struct OnboardingRootView: View {
     /// the relaunch once it has been requested and is still not visible to
     /// this one.
     private var needsRelaunch: Bool {
-        screenRecordingRequested && !permissions.screenRecording
+        !scoped && screenRecordingRequested && !permissions.screenRecording
     }
 
     private func permissionRow(
@@ -725,20 +773,22 @@ public struct OnboardingRootView: View {
                 string("tryIt.title"),
                 string("tryIt.detail")
             )
-            card {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(string("tryIt.request"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                    Text(string("tryIt.example"))
-                        .font(.system(size: 16, weight: .medium))
+            if controller.canPractice {
+                card {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(string("tryIt.request"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                        Text(string("tryIt.example"))
+                            .font(.system(size: 16, weight: .medium))
+                    }
                 }
-            }
-            if tryItReady {
-                HStack {
-                    successLabel(string("tryIt.success"))
-                    Spacer()
-                    Button(string("action.repeat")) { controller.beginPractice() }
+                if tryItReady {
+                    HStack {
+                        successLabel(string("tryIt.success"))
+                        Spacer()
+                        Button(string("action.repeat")) { controller.beginPractice() }
+                    }
                 }
             }
         }
@@ -807,7 +857,7 @@ public struct OnboardingRootView: View {
                 footerHint(downloadFooter.hint, isError: downloadFooter.action == .retry && downloadFooter.enabled)
             }
         case .permissions:
-            let missing = [permissions.accessibility, permissions.screenRecording].filter { !$0 }.count
+            let missing = permissions.missingRequired
             if needsRelaunch {
                 footerHint(string("permissions.relaunch"))
             } else if missing > 0 {
@@ -959,6 +1009,7 @@ public struct OnboardingRootView: View {
         guard initialPermissions == nil else { return }
         while !Task.isCancelled {
             permissions = controller.permissions.snapshot()
+            if scoped, !permissionsReady, current == .tryIt || current == .done { current = .permissions }
             try? await Task.sleep(nanoseconds: 1_000_000_000)
         }
     }
